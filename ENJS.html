@@ -1,0 +1,210 @@
+1. Cấu trúc thư mục dự án (Chuẩn bài thi)
+TreeShop/
+│
+├── app.js
+├── package.json
+│
+├── models/
+│   └── Tree.js
+│
+├── routes/
+│   └── treeRoutes.js
+│
+├── views/
+│   ├── layout/
+│   │   ├── header.ejs
+│   │   └── footer.ejs
+│   │
+│   ├── index.ejs
+│   ├── add.ejs
+│   └── about.ejs
+│
+└── public/
+    └── css/
+        └── style.css
+
+2. Cài đặt thư viện
+npm init -y
+npm install express ejs mongoose body-parser
+
+3. Kết nối MongoDB & khởi tạo server (app.js)
+const express = require('express');
+const mongoose = require('mongoose');
+const bodyParser = require('body-parser');
+
+const app = express();
+
+// View engine
+app.set('view engine', 'ejs');
+app.use(express.static('public'));
+app.use(bodyParser.urlencoded({ extended: true }));
+
+// MongoDB connection
+mongoose.connect('mongodb://127.0.0.1:27017/TreeShop')
+.then(() => console.log('MongoDB connected'))
+.catch(err => console.log(err));
+
+// Routes
+const treeRoutes = require('./routes/treeRoutes');
+app.use('/', treeRoutes);
+
+app.listen(3000, () => {
+    console.log('Server running at http://localhost:3000');
+});
+
+4. Model Tree (models/Tree.js)
+
+ Đúng Database & Collection theo đề
+
+const mongoose = require('mongoose');
+
+const treeSchema = new mongoose.Schema({
+    treename: {
+        type: String,
+        required: true
+    },
+    description: {
+        type: String,
+        required: true
+    },
+    image: String
+});
+
+module.exports = mongoose.model('TreeCollection', treeSchema);
+
+5. Routes & chức năng chính (routes/treeRoutes.js)
+const express = require('express');
+const router = express.Router();
+const Tree = require('../models/Tree');
+
+/* HOME – Show all trees (Question 4) */
+router.get('/', async (req, res) => {
+    const trees = await Tree.find();
+    res.render('index', { trees });
+});
+
+/* ABOUT PAGE */
+router.get('/about', (req, res) => {
+    res.render('about');
+});
+
+/* ADD TREE FORM */
+router.get('/add', (req, res) => {
+    res.render('add', { error: null });
+});
+
+/* ADD TREE FUNCTION (Question 1 + 6) */
+router.post('/add', async (req, res) => {
+    const { treename, description, image } = req.body;
+
+    if (!treename || !description) {
+        return res.render('add', { error: 'Tree Name and Description are required!' });
+    }
+
+    const newTree = new Tree({ treename, description, image });
+    await newTree.save();
+
+    res.redirect('/');
+});
+
+/* RESET FUNCTION (Question 5) */
+router.get('/reset', async (req, res) => {
+    await Tree.deleteMany({});
+    res.redirect('/');
+});
+
+module.exports = router;
+
+6. Header Include (views/layout/header.ejs)
+
+Question 2 – Header include
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TreeShop</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-success">
+    <div class="container">
+        <a class="navbar-brand" href="/">TreeShop</a>
+        <div>
+            <a class="btn btn-light me-2" href="/">TreeShop</a>
+            <a class="btn btn-light" href="/about">About Me</a>
+        </div>
+    </div>
+</nav>
+<div class="container mt-4">
+
+7. Footer Include (views/layout/footer.ejs)
+
+ Question 3 – Footer include
+
+</div>
+<footer class="bg-success text-white text-center p-3 mt-5">
+    © 2026 TreeShop - NodeJS Practice
+</footer>
+</body>
+</html>
+
+8. Show all trees (views/index.ejs)
+
+ Question 4
+
+<%- include('layout/header') %>
+
+<h2>Tree List</h2>
+<a href="/add" class="btn btn-primary mb-3">Add Tree</a>
+<a href="/reset" class="btn btn-danger mb-3">Reset All</a>
+
+<div class="row">
+    <% trees.forEach(tree => { %>
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <img src="<%= tree.image %>" class="card-img-top">
+                <div class="card-body">
+                    <h5 class="card-title"><%= tree.treename %></h5>
+                    <p class="card-text"><%= tree.description %></p>
+                </div>
+            </div>
+        </div>
+    <% }) %>
+</div>
+
+<%- include('layout/footer') %>
+
+9. Add Tree Page (views/add.ejs)
+<%- include('layout/header') %>
+
+<h2>Add New Tree</h2>
+
+<% if (error) { %>
+    <div class="alert alert-danger"><%= error %></div>
+<% } %>
+
+<form method="POST" action="/add">
+    <div class="mb-3">
+        <label>Tree Name</label>
+        <input type="text" name="treename" class="form-control">
+    </div>
+    <div class="mb-3">
+        <label>Description</label>
+        <textarea name="description" class="form-control"></textarea>
+    </div>
+    <div class="mb-3">
+        <label>Image URL</label>
+        <input type="text" name="image" class="form-control">
+    </div>
+    <button class="btn btn-success">Add</button>
+</form>
+
+<%- include('layout/footer') %>
+
+11. About Page (views/about.ejs)
+<%- include('layout/header') %>
+
+<h2>About Me</h2>
+<p>This website is built using NodeJS, Express, EJS, and MongoDB.</p>
+
+<%- include('layout/footer') %>
